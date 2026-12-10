@@ -181,14 +181,65 @@ async function simpanPesanan(){
 async function delJual(id){if(!confirm("Hapus transaksi ini? Stok akan dikembalikan."))return;await post("deletePenjualan",{id});await load()}
 function struk(oid){
   const it=jual.filter(r=>r.oid===oid);if(!it.length)return;
-  const w=open("","_blank","width=380,height=680");if(!w){alert("Popup diblokir browser.");return}
-  w.document.write(`<html><head><title>Struk</title><style>body{font:12px 'Courier New',monospace;max-width:300px;margin:auto;padding:20px;color:#4A1A14}td{padding:4px 2px}hr{border:0;border-top:1px dashed #999}.c{text-align:center}</style></head><body>
-  <div class="c"><h2 style="margin:0">hampersbysiio</h2><small>HAMPERS HANDMADE · SINCE 2025</small></div><hr>
-  <div>Tanggal: ${fmtT(it[0].tgl)}<br>Pembeli: <b>${esc(it[0].nama)}</b></div><hr>
-  <table width="100%">${it.map(r=>`<tr><td>${esc(r.paket==="Ongkir"?"Ongkir (Antar)":r.paket)}</td><td>${r.jumlah}×</td><td align="right">${fmtRp(r.total)}</td></tr>`).join("")}</table><hr>
-  <b>TOTAL BAYAR: ${fmtRp(it.reduce((s,r)=>s+r.total,0))}</b>
-  <p class="c">Terima kasih sudah memilih hampersbysiio 🎁 Selamat Natal!</p>
-  <p class="c"><button onclick="print()">🖨 Cetak</button></p></body></html>`);w.document.close();
+  const nama=it[0].nama,tgl=it[0].tgl;
+  const total=it.reduce((s,r)=>s+r.total,0),qty=it.filter(r=>r.paket!=="Ongkir").reduce((s,r)=>s+r.jumlah,0);
+  const lg=document.querySelector(".logo"),logoSrc=lg?lg.src:"";
+  const rows=it.map(r=>`<tr><td>${esc(r.paket==="Ongkir"?"🚚 Ongkir (Antar)":r.paket)}</td><td style="text-align:center">${r.jumlah}</td><td style="text-align:right">${fmtRp(r.harga)}</td><td style="text-align:right">${fmtRp(r.total)}</td></tr>`).join("");
+  const fname="Struk-Hampersbysiio-"+nama.replace(/[^a-zA-Z0-9]+/g,"-")+"-"+tgl+".jpg";
+  const w=open("","_blank","width=380,height=700");if(!w){alert("Popup diblokir browser. Izinkan popup lalu coba lagi.");return}
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Struk Pembelian - ${esc(nama)}</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:'Courier New',Courier,monospace;max-width:300px;margin:0 auto;padding:0;color:#3A1D0F;background:#fff;font-size:12px}
+.center{text-align:center}
+img.logo{width:84px;height:84px;object-fit:contain;margin-bottom:4px}
+h1{font-size:15px;margin:4px 0 0;letter-spacing:.5px}
+.sub{font-size:9.5px;color:#8A6A58;margin-bottom:4px;letter-spacing:.5px}
+hr{border:none;border-top:1px dashed #C9AE98;margin:12px 0}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10.5px;margin:10px 0}
+th{text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid #333;padding:0 4px 6px 0;color:#555}
+td{padding:6px 4px 6px 0;vertical-align:top;word-wrap:break-word}
+th:nth-child(1),td:nth-child(1){width:36%}th:nth-child(2),td:nth-child(2){width:13%;text-align:center}
+th:nth-child(3),td:nth-child(3){width:25%;text-align:right}th:nth-child(4),td:nth-child(4){width:26%;text-align:right;padding-right:0}
+.info-row{display:flex;justify-content:space-between;font-size:11px;margin:4px 0;gap:10px}
+.total-row{display:flex;justify-content:space-between;font-weight:bold;font-size:13px;margin-top:10px;border-top:1.5px solid #333;padding-top:10px;gap:10px}
+.footer{text-align:center;font-size:10px;margin-top:18px;color:#8A6A58;line-height:1.6}
+#strukCapture{background:#fff;padding:22px 18px 16px}
+.no-print{text-align:center;margin-top:22px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding-bottom:20px}
+.no-print button{background:#C8232B;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:13px;font-weight:700;font-family:Arial,sans-serif;cursor:pointer}
+.no-print button.sekunder{background:#4A1A14}
+.status-unduh{width:100%;text-align:center;font-size:11px;color:#8A6A58;font-family:Arial,sans-serif;margin-top:6px}
+@media print{.no-print{display:none}body{max-width:100%}@page{margin:10mm}}
+</style></head><body>
+<div id="strukCapture">
+  <div class="center">${logoSrc?`<img class="logo" src="${logoSrc}" alt="Logo Hampersbysiio"/>`:""}<h1>Hampersbysiio</h1><div class="sub">HAMPERS HANDMADE · SINCE 2025</div></div>
+  <hr/>
+  <div class="info-row"><span>Tanggal</span><span>${esc(fmtT(tgl))}</span></div>
+  <div class="info-row"><span>Nama Pembeli</span><span><strong>${esc(nama)}</strong></span></div>
+  <hr/>
+  <table><thead><tr><th>Paket</th><th style="text-align:center">Jml</th><th style="text-align:right">Harga</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>${rows}</tbody></table>
+  <hr/>
+  <div class="info-row"><span>Total</span><span>${qty} pcs</span></div>
+  <div class="total-row"><span>TOTAL BAYAR</span><span>${fmtRp(total)}</span></div>
+  <div class="footer">Terima kasih banyak sobat Hampersbysiio, semoga suka, berkenan dan sesuai selera ya 💗</div>
+</div>
+<div class="no-print"><button onclick="window.print()">🖨 Cetak Struk Ini</button><button class="sekunder" onclick="unduhJPEG(this)">⬇ Unduh JPEG</button><div class="status-unduh" id="st"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+<script>
+function unduhJPEG(btn){
+  var st=document.getElementById('st');
+  if(typeof html2canvas==='undefined'){st.textContent='Modul gambar belum termuat, coba lagi sebentar (butuh internet).';return}
+  btn.disabled=true;st.textContent='Menyiapkan gambar...';
+  var el=document.getElementById('strukCapture');
+  html2canvas(el,{backgroundColor:'#ffffff',scale:1.5,useCORS:true,windowWidth:300,width:el.scrollWidth,height:el.scrollHeight}).then(function(c){
+    var a=document.createElement('a');a.download='${fname}';a.href=c.toDataURL('image/jpeg',0.95);
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    st.textContent='Gambar berhasil diunduh.';btn.disabled=false;
+  }).catch(function(){st.textContent='Gagal membuat gambar. Coba lagi.';btn.disabled=false});
+}
+<\/script></body></html>`);
+  w.document.close();
 }
 function renderP(){
   let last=null;
